@@ -1,3 +1,18 @@
+const GLYPHS = "abcdefjklmnowxyz+~=#@";
+const HUES = [
+  "#ff2a2a",
+  "#e61919",
+  "#d90429",
+  "#ef233c",
+  "#ff4d4d",
+  "#c9184a",
+  "#b51717",
+  "#e15e42",
+  "#ff6b6b",
+  "#9b111e",
+  "#ff3b1f"
+];
+
 const CHURN = 850;
 const STAGGER = 90;
 const SWAP = 70;
