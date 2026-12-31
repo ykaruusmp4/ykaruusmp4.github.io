@@ -6,7 +6,7 @@ body {
   background-color: #242424;
   color: #f5f2eb;
   font-family: 'Mozilla Headline', sans-serif;
-  font-size: 2.5rem;
+  font-size: 2.75rem;
 }
 
 .text-scramble {
@@ -18,10 +18,12 @@ body {
   position: relative;
   display: inline-block;
   white-space: pre;
+  transition: color 0.7s ease-out;
 }
 
 .slot.trying {
-  color: transparent;
+  -webkit-text-fill-color: transparent;
+  transition: none;
 }
 
 .slot.trying::after {
@@ -29,5 +31,5 @@ body {
   position: absolute;
   left: 50%;
   transform: translateX(-50%);
-  color: var(--red);
+  -webkit-text-fill-color: currentcolor;
 }

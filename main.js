@@ -1,59 +1,84 @@
-const CHARS = "abcdefghijklmnopqrstuvwxyz0123456789._-/#*";
-const REDS = [
+const GLYPHS = "abcdefjklmnowxyz+~=#@";
+const HUES = [
   "#ff2a2a",
-  "#ff4d4d",
-  "#e63946",
+  "#e61919",
+  "#d90429",
   "#ef233c",
-  "#c9303e"
+  "#ff4d4d",
+  "#c9184a",
+  "#b51717",
+  "#e15e42",
+  "#ff6b6b",
+  "#9b111e",
+  "#ff3b1f"
 ];
 
-function shuffle(list) {
-  for (let i = list.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [list[i], list[j]] = [list[j], list[i]];
-  }
-  return list;
-}
+const CHURN = 850;
+const STAGGER = 90;
+const SWAP = 70;
 
-function scrambleText(element, speed = 45) {
-  const originalText = element.dataset.text || element.textContent;
+const randomGlyph = () => GLYPHS[Math.floor(Math.random() * GLYPHS.length)];
 
-  clearInterval(element._scrambleInterval);
-  element.setAttribute("aria-label", originalText);
+function setupScramble(element) {
+  const text = element.dataset.text || element.textContent;
+  element.textContent = "";
+  element.setAttribute("role", "img");
+  element.setAttribute("aria-label", text);
 
-  const slots = originalText.split("").map((char) => {
-    const pool = CHARS.includes(char) ? CHARS : CHARS + char;
-    return { char, guesses: shuffle(pool.split("")), found: char === " " };
+  const slots = [...text].map((char) => {
+    const el = document.createElement("span");
+    el.className = "slot";
+    el.textContent = char;
+    el.setAttribute("aria-hidden", "true");
+    element.append(el);
+    return { el, char, end: 0, nextSwap: 0 };
   });
 
-  const tick = () => {
-    element.innerHTML = slots
-      .map((slot) => {
-        if (slot.found) return `<span class="slot">${slot.char}</span>`;
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
 
-        const guess = slot.guesses.pop();
-        if (guess === slot.char) {
-          slot.found = true;
-          return `<span class="slot">${slot.char}</span>`;
-        }
+  let frame;
+  const tick = (now) => {
+    let busy = false;
 
-        const red = REDS[Math.floor(Math.random() * REDS.length)];
-        return `<span class="slot trying" data-guess="${guess}" style="--red: ${red}">${slot.char}</span>`;
-      })
-      .join("");
+    for (const slot of slots) {
+      if (!slot.end) continue;
 
-    if (slots.every((slot) => slot.found)) {
-      clearInterval(element._scrambleInterval);
-      element.textContent = originalText;
+      if (now >= slot.end) {
+        slot.end = 0;
+        slot.el.classList.remove("trying");
+        slot.el.style.color = "";
+        continue;
+      }
+
+      busy = true;
+      if (now >= slot.nextSwap) {
+        slot.el.dataset.guess = randomGlyph();
+        slot.nextSwap = now + SWAP;
+      }
     }
+
+    if (busy) frame = requestAnimationFrame(tick);
   };
 
-  tick();
-  element._scrambleInterval = setInterval(tick, speed);
+  const run = (from = 0) => {
+    const now = performance.now();
+
+    slots.forEach((slot, i) => {
+      if (i < from || slot.char === " ") return;
+      slot.end = now + CHURN + (i - from) * STAGGER;
+      slot.nextSwap = 0;
+      slot.el.dataset.guess = randomGlyph();
+      slot.el.style.color = HUES[i % HUES.length];
+      slot.el.classList.add("trying");
+    });
+
+    cancelAnimationFrame(frame);
+    frame = requestAnimationFrame(tick);
+  };
+
+  slots.forEach((slot, i) => slot.el.addEventListener("pointerenter", () => run(i)));
+  run();
 }
 
 const target = document.querySelector(".text-scramble");
-if (target) {
-  scrambleText(target);
-  target.addEventListener("mouseenter", () => scrambleText(target));
-}
+if (target) setupScramble(target);
