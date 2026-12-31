@@ -1,0 +1,33 @@
+body {
+  margin: 0;
+  height: 100vh;
+  display: grid;
+  place-items: center;
+  background-color: #242424;
+  color: #f5f2eb;
+  font-family: 'Mozilla Headline', sans-serif;
+  font-size: 2.5rem;
+}
+
+.text-scramble {
+  cursor: default;
+  user-select: none;
+}
+
+.slot {
+  position: relative;
+  display: inline-block;
+  white-space: pre;
+}
+
+.slot.trying {
+  color: transparent;
+}
+
+.slot.trying::after {
+  content: attr(data-guess);
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  color: var(--red);
+}
