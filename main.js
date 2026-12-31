@@ -1,18 +1,3 @@
-const GLYPHS = "abcdefjklmnowxyz+~=#@";
-const HUES = [
-  "#ff2a2a",
-  "#e61919",
-  "#d90429",
-  "#ef233c",
-  "#ff4d4d",
-  "#c9184a",
-  "#b51717",
-  "#e15e42",
-  "#ff6b6b",
-  "#9b111e",
-  "#ff3b1f"
-];
-
 const CHURN = 850;
 const STAGGER = 90;
 const SWAP = 70;
@@ -31,12 +16,13 @@ function setupScramble(element) {
     el.textContent = char;
     el.setAttribute("aria-hidden", "true");
     element.append(el);
-    return { el, char, end: 0, nextSwap: 0 };
+    return { el, char, end: 0, nextSwap: 0, active: false, hue: "" };
   });
 
   if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
 
   let frame;
+
   const tick = (now) => {
     let busy = false;
 
@@ -45,12 +31,25 @@ function setupScramble(element) {
 
       if (now >= slot.end) {
         slot.end = 0;
+        slot.active = false;
         slot.el.classList.remove("trying");
         slot.el.style.color = "";
         continue;
       }
 
       busy = true;
+
+      if (now < slot.end - CHURN) continue;
+
+      if (!slot.active) {
+        slot.active = true;
+        slot.el.classList.add("trying");
+        slot.el.style.color = slot.hue;
+        slot.el.dataset.guess = randomGlyph();
+        slot.nextSwap = now + SWAP;
+        continue;
+      }
+
       if (now >= slot.nextSwap) {
         slot.el.dataset.guess = randomGlyph();
         slot.nextSwap = now + SWAP;
@@ -65,11 +64,14 @@ function setupScramble(element) {
 
     slots.forEach((slot, i) => {
       if (i < from || slot.char === " ") return;
-      slot.end = now + CHURN + (i - from) * STAGGER;
+
+      const start = now + (i - from) * STAGGER;
+      slot.hue = HUES[i % HUES.length];
+      slot.end = start + CHURN;
       slot.nextSwap = 0;
-      slot.el.dataset.guess = randomGlyph();
-      slot.el.style.color = HUES[i % HUES.length];
-      slot.el.classList.add("trying");
+      slot.active = false;
+      slot.el.classList.remove("trying");
+      slot.el.style.color = "";
     });
 
     cancelAnimationFrame(frame);
